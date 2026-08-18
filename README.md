@@ -1,81 +1,105 @@
-# module-template
-This repository is a starting point for a FACTS2 module. It has everything necessary to run a module in the FACTS2 framework *except* the actual science, which will be added by the module developer. If you are developing a FACTS2 module in Python, we recommend creating a repository for your module based off of this template. 
+# gopher-buckets
 
-This README contains an overview of the different components of this repository as well as instructions for adding and generating elements that will be specific to your module. 
+Containerized application projecting the global mean sea level (GMSL) contribution of gophers dumping buckets of water into the ocean.
 
-## Requirements of a FACTS2 module
-This section describes attributes of a module in the FACTS2 ecosystem. 
+> [!CAUTION]
+> This is a toy module, just to be used as an example in an accompanying tutorial. None of it is real :) 
 
-### 1. Module has an associated GitHub repository
-This is the repository that you create based off of this template. It can be located in the [fact-sealevel](https://github.com/fact-sealevel) GitHub organization or elsewhere. If it is located elsewhere, the repository must be public and must have permissions for GitHub Packages. You can read more about these [here](https://docs.github.com/en/packages/learn-github-packages/introduction-to-github-packages). If you're unsure about any of this, please reach out to us! We are happy to help sort through this part of module development. 
+## The model
 
-### 2. The module is a command line application
-All modules in the FACTS2 ecosystem must be command line applications. We provide instructions that use the [Click](https://click.palletsprojects.com/en/stable/) (Command Line Interface Creation Kit) package but you are also free to use another method if you prefer. 
+The physical process under study is gophers dumping buckets of water into the ocean. The magnitude of the sea-level contribution of this process depends on temperature, $T$, and on the size of buckets available to use, $P$:
+$$
+SL_{gopher}(T,P) = f(T) * g(P)
+$$
+$$
+f(T) = aT^2 + bT + c
+$$
+$$
+g(P) = mP + n
+$$
 
-If you'd like guidance on structuring your module as a command line application, check out our [module development tutorial]() (coming soon). Our instructions use [uv](https://docs.astral.sh/uv/) for package management, but you can use whatever works for you. 
+$T$ comes from the climate step of a FACTS experiment; The module pairs a temperature sample with a bucket-size sample `nsamps` times to build an ensemble of GMSL projections, then references each time series to `baseyear`.
 
-### 3. The module application has a Docker image
-All FACTS2 modules must contain a [Dockerfile](https://docs.docker.com/build/concepts/dockerfile/) in order to build an image of the Docker container associated with the module. We recommend using GitHub Actions to build and deploy an image that is hosted in a Docker Container Registry. 
+## Example
 
-### 4. Module input data is archived and publicly available
+First, create a new directory and prepare input and output data for the run, like
 
-We’re happy to create and submit a Zenodo record for your module input data in the fact-sealevel Zenodo community. If you’d rather archive the data yourself or use something other than Zenodo, that is also fine as long as it has a publicly accessible DOI.
-
-Accompanying module input data, there must be instructions to generate that input data. We recommend using this template, but exact guidance is still being developed.
-
-### 5. Module has an entry in the facts module registry
-
-The [FACTS module registry](https://github.com/fact-sealevel/facts-module-registry) is the interface through which the FACTS Experiment Builder (FEB) engages with modules in the FACTS2 ecosystem. Our module development tutorial (coming soon) will demonstrate creating an entry in the module registry. 
-
-### 6. The module accepts standard forcing inputs and produces standard outputs
-
-Check back for more information on this soon. 
-
-## Contents
-This section describes each of the other files you'll see in this repository. 
-
-### [Changelog](CHANGELOG.md)
-**Nice to have**. 
-This is used to track changes in the module. We use the [keep a changelog](https://keepachangelog.com/en/1.1.0/) framework. 
-
-### [.dockerignore](.dockerignore) and [.gitignore](.gitignore)
-**Need to have**
-These ensure certain files are not tracked by GitHub and when creating a Docker container. The versions provided in this repository are a pretty good start but you can make any modifications or additions that are necessary. 
-
-### [LICENSE](LICENSE)
-**Need to have**
-We recomend the MIT license. 
-
-### [justfile](justfile)
-**Nice to have**
-This helps with formatting and automatically running checks and tests in your repostiory. You can read more about it [here](https://just.systems/man/en/). 
-
-### GitHub workflows files
-**Need to have**
-NOTE: Currently, these files are in `./.github/inactive-workflows` instead of `./.github/workflows`. When you are ready to run these commands (your module is nearly complete), move them into the `workflows/` directory and they will be picked up in CI/CD.
-
-These are [container.yaml](./.github/inactive-workflows/container.yaml) and [pythonpackage.yaml](./.github/inactive-workflows/pythonpackage.yaml). These trigger certain actions when you push changes in your repository to GitHub. The pythonpackage file runs linting and formatting checks. The container file uses the Dockerfile in the repository and creates a Docker Image that is stores it in the GitHub container [registry](https://github.com/orgs/fact-sealevel/packages) assocaited with the fact-sealevel org (or another location). 
-
-### .python-version, uv.lock and pyproject.toml
-
-These files are created by running the following uv `init` command. From the root of the module repository, run: 
 ```shell
-uv init --app --package 
-```
-The [pyproject.toml](pyproject.toml) is a configuration file for your Python project (the FACTS module). Dependencies are listed under the [project] table (See line 10). In the example provided here, we have only added one dependency, the click package. Dependencies are added by running the following:
-```
-uv add <package name>
-```
-To add the dependency to the project. And
-```
-uv sync
-```
-To update the project's environment to include the new dependency. 
+# Input data we will pass to the container
+mkdir -p ./data/input
 
-As you build your module, run `uv add ...` to add any required packages such as Xarray, SciPy, etc. 
+#manually move input files into ./data/input
 
-The [uv.lock](uv.lock) is a cross-platform lockfile that contains the exact resolved versions of all packages installed in the project environment. You can read more about it [here](https://docs.astral.sh/uv/concepts/projects/layout/#the-lockfile). When you add a dependency to your project, both the pyproject.toml and uv.lock files are updated. 
+# Output projections will appear here
+mkdir -p ./data/output
+```
 
-The [.python-version](.python-version) file specifies the Python version used in the project. Read more [here](https://docs.astral.sh/uv/concepts/python-versions/#python-version-files).
+Now run the container, for example with Docker, like
 
-The `uv init` command also created a directory, `./src/`, containing a `__init__.py` file. This will hold the scripts in your package. (To do: add / ref IO fns provided by FACTS). For an example of how to create the rest of the scripts in the module see our [module development tutorial]() (coming soon).
+```shell
+docker run --rm \
+    -v ./data/input:/input/:ro \
+    -v ./data/output:/output \
+    "gopher-buckets" \
+    --scenario="ssp126" \
+    --climate-data-file="/input/climate.nc" \
+    --bucket-size-input-file="/input/bucket_size.csv" \
+    --baseyear=2005 \
+    --pyear-start=2020 \
+    --pyear-end=2150 \
+    --pyear-step=10 \
+    --nsamps=500 \
+    --rng-seed=1234 \
+    --coef-a=0.5 \
+    --coef-b=0.25 \
+    --coef-c=1.01 \
+    --coef-m=0.1 \
+    --coef-n=0.01 \
+    --output-gslr-file="/output/gslr.nc"
+```
+
+
+## Features
+
+Several options and configurations are available when running the container.
+
+```shell
+Usage: gopher-buckets [OPTIONS]
+
+Options:
+  --climate-data-file TEXT       NetCDF4 file containing climate data (gsat,
+                                 ohc, deep ocean temp)  [required]
+  --bucket-size-input-file TEXT  Input file containing Gopher statistics
+                                 [required]
+  --scenario TEXT                Emissions scenario
+  --baseyear INTEGER             Base year to which projections are centered
+                                 [required]
+  --pyear-start INTEGER          Year for which projections start  [required]
+  --pyear-end INTEGER            Year for which projections end  [required]
+  --pyear-step INTEGER           Step size for projection years  [required]
+  --nsamps INTEGER               Number of samples to generate  [required]
+  --rng-seed INTEGER             Seed for random number generator
+  --coef-a FLOAT                 Coeffecient a
+  --coef-b FLOAT                 Coeffecient b
+  --coef-c FLOAT                 Coeffecient c
+  --coef-m FLOAT                 Coeffecient m
+  --coef-n FLOAT                 Coeffecient n
+  --output-gslr-file TEXT        Output file for GSLR projections  [required]
+  --help                         Show this message and exit.
+```
+
+See this help documentation by running:
+```shell
+uv run gopher-buckets --help
+```
+
+## Building the container locally
+
+You can build the container with Docker by cloning the repository locally and then running
+
+```shell
+docker build -t gopher-buckets .
+```
+
+from the repository root.
+
