@@ -4,6 +4,10 @@ import xarray as xr
 
 from gopher_buckets.utils import make_gmsl_projection_ds
 
+# Gophers move water from land into the ocean, uniformly around the globe.
+BUDGET_TERM = "landwaterstorage"
+SOURCE_REGION = "global"
+
 
 def preprocess(
     climate_data: xr.Dataset,
@@ -41,7 +45,7 @@ def project(
     coef_c: float,
     coef_m: float,
     coef_n: float,
-) -> dict:
+) -> xr.Dataset:
     """Project global mean sea-level rise using gopher-buckets model.
 
     Parameters
@@ -67,8 +71,8 @@ def project(
 
     Returns
     -------
-    dict
-        A dictionary containing the GSLR projections and associated metadata.
+    xarray.Dataset
+        GMSL projections, as built by make_gmsl_projection_ds.
     """
     temperature = preprocess_data["temperature"]
     bucket_size = preprocess_data["bucket_size"]
@@ -95,6 +99,8 @@ def project(
         years=targyears,
         scenario=scenario,
         baseyear=baseyear,
+        budget_term=BUDGET_TERM,
+        source_region=SOURCE_REGION,
         module_name="gopher-buckets",
     )
     return ds
