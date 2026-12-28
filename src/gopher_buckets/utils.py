@@ -10,7 +10,14 @@ CF_CONVENTIONS = "CF-1.11"
 GMSL_VARIABLE = "sea_level_change"
 
 # Allowed values for a GMSL dataset's budget_term coordinate
-BUDGET_TERMS = ("icesheets", "glaciers", "landwaterstorage")
+BUDGET_TERMS = (
+    "icesheets",
+    "glaciers",
+    "landwaterstorage",
+    "sterodynamics",
+    "verticallandmotion",
+    "thermalexpansion",
+)
 
 
 def make_gmsl_projection_ds(
