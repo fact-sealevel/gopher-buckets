@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 
-from gopher_buckets.utils import make_gmsl_projection_ds
+from gopher_buckets.facts_gmsl import make_gmsl_ds
 
 # Gophers move water from land into the ocean, uniformly around the globe.
 BUDGET_TERM = "landwaterstorage"
@@ -72,7 +72,7 @@ def project(
     Returns
     -------
     xarray.Dataset
-        GMSL projections, as built by make_gmsl_projection_ds.
+        GMSL projections, as built by facts_gmsl.make_gmsl_ds.
     """
     temperature = preprocess_data["temperature"]
     bucket_size = preprocess_data["bucket_size"]
@@ -94,9 +94,11 @@ def project(
     gopher_samps = gopher_samps - gopher_samps.sel(years=baseyear)
     gopher_samps = gopher_samps.sel(years=targyears)
 
-    ds = make_gmsl_projection_ds(
-        global_samps=gopher_samps.transpose("samples", "years").values,
-        years=targyears,
+    # gopher_samps is already in mm, relative to baseyear. Transpose by name to
+    # the (sample, year) order make_gmsl_ds expects.
+    ds = make_gmsl_ds(
+        gopher_samps.transpose("samples", "years").values,
+        targyears,
         scenario=scenario,
         baseyear=baseyear,
         budget_term=BUDGET_TERM,
