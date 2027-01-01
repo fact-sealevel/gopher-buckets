@@ -19,8 +19,6 @@ dataset through unmodified.
 from pathlib import Path
 from typing import Literal
 
-import numpy as np
-import pandas as pd
 import xarray as xr
 
 from .facts_gmsl import write_gmsl
@@ -191,8 +189,12 @@ def read_gmsl_projections(path: str | Path) -> xr.Dataset:
     output, call `facts_gmsl.validate_gmsl` on the result.
 
     The dataset is opened lazily, so variable values are read from disk only
-    when they are accessed. The file stays open until the dataset is closed, and
-    can't be overwritten until then, so open it in a `with` block.
+    when they are accessed. The file stays open until the dataset is closed: to
+    overwrite the same file, call `ds.close()` first.
+
+    Examples
+    --------
+    >>> ds = read_gmsl_projections("gmsl.nc")  # doctest: +SKIP
     """
     return xr.open_dataset(path)
 
@@ -249,7 +251,6 @@ def read_rsl_projections(path: str) -> xr.Dataset:
     when they are accessed.
     """
     return xr.open_dataset(path)
-
 
 # ---- Add your own functions to read/write additional data here ----#
 
